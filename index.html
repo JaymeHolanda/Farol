@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farol — Diagnóstico de Prontidão · SCM</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Karla:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --terra:    #9B3D2B;
+  --terra-dk: #7A2E1F;
+  --terra-lt: #C4614A;
+  --terra-pale:#F5EAE6;
+  --ocre:     #C48A2E;
+  --ocre-lt:  #E8B85A;
+  --areia:    #E8D5B0;
+  --areia-pale:#FAF6EE;
+  --cream:    #F7F2EA;
+  --brown-dk: #3D2E22;
+  --brown-md: #7A6250;
+  --brown-lt: #A89080;
+  --black:    #1A1410;
+  --white:    #FEFCF8;
+  --serif:    'Cormorant Garamond', Georgia, serif;
+  --sans:     'Karla', sans-serif;
+}
+html, body { height: 100%; font-family: var(--sans); background: var(--cream); color: var(--brown-dk); overflow-x: hidden; }
+
+/* ── TELA INICIAL — layout do slide ──────────────────────────────────────── */
+#screen-intro {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--cream);
+}
+.intro-left {
+  background: transparent;
+  padding: 64px 52px;
+  display: flex; flex-direction: column;
+  align-items: center; text-align: center;
+  position: relative; z-index: 1;
+  max-width: 600px; width: 100%;
+}
+.intro-right { display: none; }
+
+/* Círculos decorativos — igual ao slide */
+.deco-circle {
+  position: absolute; border-radius: 50%;
+  border: 1.5px solid rgba(196,138,46,0.25);
+  pointer-events: none;
+}
+.deco-circle.c1 { width: 320px; height: 320px; top: -80px; right: 60px; }
+.deco-circle.c2 { width: 220px; height: 220px; top: 80px; left: -60px; }
+.deco-circle.c3 { width: 160px; height: 160px; bottom: 40px; right: 120px; }
+
+/* Logo SCM */
+.scm-logo {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 52px;
+  animation: fadeUp 0.7s 0.1s ease both;
+  justify-content: center;
+}
+.scm-sigla {
+  font-family: var(--serif); font-size: 32px; font-weight: 700;
+  background: linear-gradient(135deg, var(--terra) 40%, var(--ocre));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -1px; line-height: 1;
+}
+.scm-name {
+  font-family: var(--sans); font-size: 11px; font-weight: 500;
+  color: var(--ocre); letter-spacing: 2px; text-transform: uppercase;
+  line-height: 1.6;
+}
+
+.intro-title {
+  font-family: var(--sans); font-size: clamp(40px, 6vw, 64px);
+  font-weight: 600; color: var(--brown-dk); line-height: 1.05;
+  letter-spacing: -1.5px; margin-bottom: 8px;
+  animation: fadeUp 0.7s 0.25s ease both;
+}
+.intro-title-accent { color: var(--terra); }
+.intro-subtitle {
+  font-family: var(--sans); font-size: 18px; font-weight: 300;
+  color: var(--brown-md); margin-bottom: 52px;
+  animation: fadeUp 0.7s 0.35s ease both;
+}
+
+/* Card QR — replica o card do slide */
+.qr-card {
+  background: var(--terra);
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex; align-items: center; gap: 28px;
+  max-width: 480px;
+  animation: fadeUp 0.7s 0.45s ease both;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 8px 40px rgba(155,61,43,0.25);
+}
+.qr-card:hover { transform: translateY(-3px); box-shadow: 0 16px 56px rgba(155,61,43,0.35); }
+
+.qr-box {
+  width: 120px; height: 120px; min-width: 120px;
+  background: var(--white); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.qr-box svg { width: 100px; height: 100px; }
+
+.qr-text { flex: 1; }
+.qr-text p {
+  font-size: 15px; font-weight: 300; line-height: 1.7;
+  color: rgba(255,255,255,0.85); font-style: italic;
+}
+.qr-text p strong { font-weight: 600; color: var(--white); font-style: normal; }
+
+.btn-start-demo {
+  margin-top: 0; display: inline-flex; align-items: center; gap: 12px;
+  background: var(--terra); color: var(--white);
+  border: none; border-radius: 8px; padding: 16px 40px;
+  font-family: var(--sans); font-size: 16px; font-weight: 600;
+  cursor: pointer; transition: background 0.2s, transform 0.2s;
+  letter-spacing: 0.3px;
+  animation: fadeUp 0.7s 0.45s ease both;
+  box-shadow: 0 8px 32px rgba(155,61,43,0.25);
+}
+.btn-start-demo:hover { background: var(--terra-lt); transform: translateY(-2px); }
+
+/* Farol SVG lado direito */
+.farol-wrap {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%;
+}
+.farol-svg {
+  width: min(340px, 70%);
+  filter: drop-shadow(0 20px 60px rgba(0,0,0,0.3));
+  animation: floatFarol 4s ease-in-out infinite;
+}
+@keyframes floatFarol {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-12px); }
+}
+
+/* Luz do farol */
+.farol-glow {
+  position: absolute;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(232,184,90,0.3) 0%, transparent 70%);
+  border-radius: 50%; top: 50%; left: 50%;
+  transform: translate(-50%, -60%);
+  animation: pulse 3s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; transform: translate(-50%, -60%) scale(1); }
+  50%       { opacity: 1;   transform: translate(-50%, -60%) scale(1.15); }
+}
+
+/* ── QUIZ ────────────────────────────────────────────────────────────────── */
+#screen-quiz {
+  min-height: 100vh;
+  display: none;
+  grid-template-columns: 1fr 1fr;
+}
+#screen-quiz.active { display: grid; }
+
+.quiz-left {
+  background: var(--cream);
+  padding: 40px 52px;
+  display: flex; flex-direction: column;
+}
+.quiz-right {
+  background: var(--terra);
+  padding: 48px 44px;
+  display: flex; flex-direction: column; justify-content: center;
+}
+
+/* Progress */
+.progress-wrap {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 36px;
+}
+.progress-bar-bg {
+  flex: 1; height: 3px; background: var(--areia); border-radius: 4px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; background: var(--terra); border-radius: 4px;
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+.progress-label {
+  font-size: 12px; font-weight: 600; color: var(--brown-lt);
+  letter-spacing: 1px; white-space: nowrap;
+}
+
+.q-category {
+  font-size: 10px; font-weight: 600; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--terra);
+  margin-bottom: 12px;
+}
+.q-text {
+  font-family: var(--serif); font-size: clamp(22px, 3vw, 34px);
+  font-weight: 600; line-height: 1.2; color: var(--brown-dk);
+  margin-bottom: 32px; letter-spacing: -0.3px;
+}
+
+/* Opções MCQ */
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt-btn {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 20px; background: var(--white);
+  border: 1.5px solid var(--areia); border-radius: 10px;
+  cursor: pointer; text-align: left;
+  font-family: var(--sans); font-size: 14px; color: var(--brown-dk);
+  transition: all 0.2s; line-height: 1.5;
+}
+.opt-btn:hover { border-color: var(--terra); background: var(--terra-pale); transform: translateX(4px); }
+.opt-btn.selected { border-color: var(--terra); background: var(--terra-pale); }
+.opt-btn.selected .opt-letter { background: var(--terra); color: var(--white); }
+.opt-letter {
+  width: 30px; height: 30px; min-width: 30px;
+  border-radius: 6px; background: var(--areia-pale);
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: var(--brown-md);
+  transition: all 0.2s;
+}
+
+/* Escala */
+.scale-wrap { background: var(--white); border: 1px solid var(--areia); border-radius: 10px; padding: 24px; }
+.scale-labels { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 11px; color: var(--brown-lt); font-weight: 500; }
+.scale-btns { display: flex; gap: 8px; justify-content: space-between; }
+.scale-btn {
+  flex: 1; aspect-ratio: 1; max-width: 72px;
+  border-radius: 8px; border: 1.5px solid var(--areia);
+  background: var(--areia-pale); color: var(--brown-md);
+  font-family: var(--serif); font-size: 22px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; display: grid; place-items: center;
+}
+.scale-btn:hover { border-color: var(--terra); color: var(--terra); }
+.scale-btn.selected { background: var(--terra); border-color: var(--terra); color: var(--white); box-shadow: 0 4px 16px rgba(155,61,43,0.3); }
+
+/* Palavra */
+.word-input {
+  width: 100%; padding: 18px 20px;
+  background: var(--white); border: 1.5px solid var(--areia);
+  border-radius: 10px; font-family: var(--serif);
+  font-size: 28px; font-weight: 600; color: var(--brown-dk);
+  outline: none; transition: border-color 0.2s;
+  letter-spacing: -0.5px;
+}
+.word-input:focus { border-color: var(--terra); }
+.word-input::placeholder { color: var(--areia-dk); font-weight: 400; font-size: 20px; }
+
+/* Botão próximo */
+.btn-next {
+  margin-top: 28px; width: 100%; padding: 15px;
+  background: var(--areia); border: none; border-radius: 8px;
+  color: var(--brown-lt); font-family: var(--sans); font-size: 14px;
+  font-weight: 600; cursor: not-allowed; transition: all 0.25s; letter-spacing: 0.3px;
+}
+.btn-next.ready {
+  background: var(--terra); color: var(--white); cursor: pointer;
+  box-shadow: 0 4px 20px rgba(155,61,43,0.3);
+}
+.btn-next.ready:hover { background: var(--terra-lt); transform: translateY(-1px); }
+
+/* Painel direito do quiz — contexto visual */
+.quiz-context {
+  display: flex; flex-direction: column; justify-content: center; gap: 24px;
+}
+.context-tag {
+  font-size: 10px; font-weight: 600; letter-spacing: 2.5px;
+  text-transform: uppercase; color: rgba(255,255,255,0.45);
+  margin-bottom: 4px;
+}
+.context-title {
+  font-family: var(--serif); font-size: clamp(28px, 4vw, 44px);
+  font-weight: 600; color: var(--white); line-height: 1.1;
+  letter-spacing: -0.8px;
+}
+.context-sub {
+  font-size: 14px; font-weight: 300; color: rgba(255,255,255,0.6); line-height: 1.7;
+}
+.context-divider { width: 40px; height: 2px; background: var(--ocre-lt); margin: 4px 0; }
+
+/* Timer */
+.timer-wrap {
+  position: relative; width: 80px; height: 80px;
+}
+.timer-wrap svg { transform: rotate(-90deg); }
+.timer-num {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 26px; font-weight: 600;
+  color: var(--white);
+}
+
+/* ── RESULTADO ───────────────────────────────────────────────────────────── */
+#screen-result {
+  min-height: 100vh; display: none;
+  grid-template-columns: 1fr 1fr;
+}
+#screen-result.active { display: grid; }
+
+.result-left {
+  background: var(--cream); padding: 48px 52px;
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+.result-right {
+  background: var(--terra); padding: 48px 44px;
+  display: flex; flex-direction: column; justify-content: center;
+}
+
+.result-tag {
+  display: inline-block; font-size: 10px; font-weight: 600;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 5px 14px; border-radius: 20px;
+  margin-bottom: 16px; border: 1.5px solid;
+}
+.result-title {
+  font-family: var(--serif); font-size: clamp(28px, 4vw, 48px);
+  font-weight: 600; line-height: 1.05; letter-spacing: -1px;
+  margin-bottom: 8px;
+}
+.result-sub { font-size: 14px; color: var(--brown-md); margin-bottom: 32px; line-height: 1.6; }
+
+/* Score principal */
+.score-main {
+  background: var(--white); border: 1px solid var(--areia);
+  border-radius: 12px; padding: 28px; margin-bottom: 20px;
+  position: relative; overflow: hidden;
+}
+.score-main::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.score-lbl { font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--brown-lt); margin-bottom: 8px; }
+.score-val { font-family: var(--serif); font-size: 64px; font-weight: 600; line-height: 1; letter-spacing: -3px; margin-bottom: 8px; }
+.score-desc { font-size: 13px; color: var(--brown-md); margin-bottom: 16px; }
+.score-bar-bg { background: var(--areia); border-radius: 6px; height: 6px; overflow: hidden; }
+.score-bar-fill { height: 100%; border-radius: 6px; transition: width 1.4s cubic-bezier(0.4,0,0.2,1); width: 0; }
+
+/* Dimensões */
+.dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.dim-item {
+  background: var(--white); border: 1px solid var(--areia);
+  border-radius: 10px; padding: 18px;
+}
+.dim-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--brown-lt); margin-bottom: 6px; }
+.dim-val { font-family: var(--serif); font-size: 28px; font-weight: 600; letter-spacing: -0.5px; }
+.dim-bar { height: 3px; border-radius: 3px; margin-top: 8px; }
+.dim-desc { font-size: 11px; color: var(--brown-lt); margin-top: 6px; line-height: 1.4; }
+
+/* Nuvem de palavras */
+.word-cloud-wrap {
+  background: var(--white); border: 1px solid var(--areia);
+  border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center;
+}
+.wc-lbl { font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--brown-lt); margin-bottom: 14px; }
+.word-cloud { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.wc-word {
+  padding: 6px 14px; border-radius: 20px;
+  font-family: var(--serif); font-weight: 600; border: 1.5px solid;
+  animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes popIn { from { opacity:0; transform:scale(0.5); } to { opacity:1; transform:scale(1); } }
+
+/* Perfil */
+.profile-card {
+  border-radius: 12px; padding: 24px;
+  border: 1.5px solid; margin-bottom: 20px;
+}
+.profile-emoji { font-size: 36px; margin-bottom: 10px; }
+.profile-name { font-family: var(--serif); font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+.profile-desc { font-size: 13px; line-height: 1.65; color: var(--brown-md); }
+
+/* Botão restart */
+.btn-restart {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 24px; border-radius: 8px;
+  border: 1.5px solid var(--areia);
+  background: transparent; color: var(--brown-md);
+  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-restart:hover { border-color: var(--terra); color: var(--terra); }
+
+/* Painel direito do resultado */
+.result-context { display: flex; flex-direction: column; gap: 20px; }
+.result-headline {
+  font-family: var(--serif); font-size: clamp(28px, 4vw, 44px);
+  font-weight: 600; color: var(--white); line-height: 1.1;
+  letter-spacing: -0.8px;
+}
+.result-insight {
+  font-size: 14px; font-weight: 300; color: rgba(255,255,255,0.65);
+  line-height: 1.8;
+}
+.result-cta-box {
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px; padding: 24px;
+}
+.result-cta-title {
+  font-family: var(--serif); font-size: 18px; font-weight: 600;
+  color: var(--white); margin-bottom: 8px;
+}
+.result-cta-sub { font-size: 13px; color: rgba(255,255,255,0.55); line-height: 1.6; }
+
+/* Dimensões no painel direito */
+.result-dims-right { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.rdr-item { display: flex; align-items: center; gap: 12px; }
+.rdr-label { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.5); width: 90px; flex-shrink: 0; }
+.rdr-bar-bg { flex: 1; height: 4px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; }
+.rdr-bar-fill { height: 100%; border-radius: 4px; background: var(--ocre-lt); transition: width 1.2s ease; width: 0; }
+.rdr-val { font-size: 12px; font-weight: 600; color: var(--white); width: 36px; text-align: right; }
+
+/* ── UTILITÁRIOS ─────────────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hidden { display: none !important; }
+
+/* ── TOAST ───────────────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--brown-dk); color: var(--white);
+  padding: 12px 24px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 200;
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── RESPONSIVO ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* Intro */
+  #screen-intro { padding: 20px; }
+  .intro-left { padding: 32px 24px; }
+  .scm-sigla { font-size: 26px; }
+  .intro-title { font-size: clamp(32px, 8vw, 44px); }
+  .intro-subtitle { font-size: 16px; margin-bottom: 36px; }
+  .btn-start-demo { padding: 14px 32px; font-size: 15px; width: 100%; justify-content: center; }
+
+  /* Quiz */
+  #screen-quiz { grid-template-columns: 1fr; }
+  .quiz-left { padding: 24px 20px; order: 1; }
+  .quiz-right { min-height: 120px; padding: 20px 24px; order: 0; }
+  .quiz-context { flex-direction: row; align-items: center; gap: 16px; }
+  .context-title { font-size: 16px; }
+  .context-sub { display: none; }
+  .timer-wrap { width: 56px; height: 56px; min-width: 56px; }
+  .timer-wrap svg { width: 56px; height: 56px; }
+  .timer-num { font-size: 18px; }
+  .q-text { font-size: clamp(18px, 5vw, 24px); }
+  .opt-btn { padding: 13px 16px; font-size: 13px; }
+  .scale-btn { font-size: 18px; }
+  .word-input { font-size: 22px; padding: 14px 16px; }
+  .btn-next { margin-top: 20px; }
+  .progress-wrap { margin-bottom: 20px; }
+
+  /* Resultado */
+  #screen-result { grid-template-columns: 1fr; }
+  .result-left { padding: 24px 20px; order: 1; }
+  .result-right { min-height: 140px; padding: 24px 20px; order: 0; }
+  .result-context { gap: 12px; }
+  .result-headline { font-size: 20px; }
+  .result-insight { display: none; }
+  .result-dims-right { display: none; }
+  .result-cta-box { padding: 16px; }
+  .score-val { font-size: 52px; }
+  .dims { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dim-item { padding: 14px; }
+  .dim-val { font-size: 22px; }
+  .result-title { font-size: clamp(24px, 6vw, 36px); }
+}
+
+@media (max-width: 400px) {
+  .quiz-left, .result-left { padding: 20px 16px; }
+  .dims { grid-template-columns: 1fr; }
+  .scale-btns { gap: 4px; }
+  .scale-btn { max-width: 56px; font-size: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════ TELA INICIAL ═══════════ -->
+<div id="screen-intro">
+
+  <!-- Círculos decorativos -->
+  <div class="deco-circle c1"></div>
+  <div class="deco-circle c2"></div>
+  <div class="deco-circle c3"></div>
+
+  <div class="intro-left">
+    <!-- Logo SCM -->
+    <div class="scm-logo">
+      <div class="scm-sigla">SCM</div>
+      <div class="scm-name">Seixas<br>Change Management</div>
+    </div>
+
+    <div class="intro-title">
+      Demonstração<br><span class="intro-title-accent">DIP</span>
+    </div>
+    <div class="intro-subtitle">Diagnóstico de Prontidão</div>
+
+    <button class="btn-start-demo" onclick="startGame()">
+      Iniciar diagnóstico →
+    </button>
+  </div>
+
+
+</div>
+
+<!-- ═══════════ TELA QUIZ ═══════════ -->
+<div id="screen-quiz">
+  <div class="quiz-left">
+
+    <!-- Logo pequeno -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:28px;">
+      <div style="font-family:var(--serif);font-size:20px;font-weight:700;background:linear-gradient(135deg,var(--terra) 40%,var(--ocre));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">SCM</div>
+      <div style="font-size:10px;font-weight:600;letter-spacing:2px;color:var(--ocre);text-transform:uppercase;">Farol · DIP</div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-wrap">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="progress-label" id="progressLabel">1 de 6</div>
+    </div>
+
+    <div class="q-category" id="qCat"></div>
+    <div class="q-text" id="qText"></div>
+    <div id="qBody"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">Confirmar →</button>
+  </div>
+
+  <div class="quiz-right">
+    <div class="quiz-context">
+      <div>
+        <div class="context-tag">Diagnóstico em andamento</div>
+        <div class="context-title" id="ctxTitle">Como você reage à mudança?</div>
+        <div class="context-divider"></div>
+        <div class="context-sub" id="ctxSub">Responda com honestidade. Não existe resposta certa ou errada — o que importa é o seu perfil real.</div>
+      </div>
+      <div class="timer-wrap" id="timerWrap">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4"/>
+          <circle id="timerCircle" cx="40" cy="40" r="34" fill="none" stroke="#E8B85A" stroke-width="4"
+            stroke-dasharray="213.6" stroke-dashoffset="0" stroke-linecap="round" style="transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1), stroke 0.8s ease;"/>
+        </svg>
+        <div class="timer-num" id="timerNum">20</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ TELA RESULTADO ═══════════ -->
+<div id="screen-result">
+  <div class="result-left">
+
+    <!-- Logo -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:24px;">
+      <div style="font-family:var(--serif);font-size:20px;font-weight:700;background:linear-gradient(135deg,var(--terra) 40%,var(--ocre));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">SCM</div>
+      <div style="font-size:10px;font-weight:600;letter-spacing:2px;color:var(--ocre);text-transform:uppercase;">Farol · Resultado</div>
+    </div>
+
+    <div class="result-tag" id="resultTag"></div>
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-sub" id="resultSub"></div>
+
+    <!-- Score -->
+    <div class="score-main" id="scoreCard">
+      <div class="score-lbl">Índice de resistência</div>
+      <div class="score-val" id="scoreVal">0%</div>
+      <div class="score-desc" id="scoreDesc"></div>
+      <div class="score-bar-bg"><div class="score-bar-fill" id="scoreBarFill"></div></div>
+    </div>
+
+    <!-- Dimensões -->
+    <div class="dims">
+      <div class="dim-item">
+        <div class="dim-label">Comportamento</div>
+        <div class="dim-val" id="dComp">—</div>
+        <div class="dim-bar" id="dCompBar"></div>
+        <div class="dim-desc">Como você age diante de uma mudança.</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-label">Confiança</div>
+        <div class="dim-val" id="dConf">—</div>
+        <div class="dim-bar" id="dConfBar"></div>
+        <div class="dim-desc">Crença no benefício real da mudança.</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-label">Liderança</div>
+        <div class="dim-val" id="dLid">—</div>
+        <div class="dim-bar" id="dLidBar"></div>
+        <div class="dim-desc">Percepção do comprometimento da gestão.</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-label">Histórico</div>
+        <div class="dim-val" id="dHist">—</div>
+        <div class="dim-bar" id="dHistBar"></div>
+        <div class="dim-desc">Peso das experiências anteriores.</div>
+      </div>
+    </div>
+
+    <!-- Palavra -->
+    <div class="word-cloud-wrap">
+      <div class="wc-lbl">Palavra espontânea</div>
+      <div class="word-cloud" id="wordCloud"></div>
+    </div>
+
+    <!-- Perfil -->
+    <div class="profile-card" id="profileCard">
+      <div class="profile-emoji" id="profileEmoji"></div>
+      <div class="profile-name" id="profileName"></div>
+      <div class="profile-desc" id="profileDesc"></div>
+    </div>
+
+    <button class="btn-restart" onclick="restartGame()">↺ Responder novamente</button>
+  </div>
+
+  <div class="result-right">
+    <div class="result-context">
+      <div>
+        <div class="context-tag">Isso é o que o Farol entrega</div>
+        <div class="result-headline" id="resultHeadline">Diagnóstico por departamento, antes do go-live.</div>
+        <div class="context-divider"></div>
+        <div class="result-insight">Na implantação real, esse diagnóstico é aplicado para toda a equipe do cliente — gerando um relatório por departamento que guia o plano de gestão de mudança.</div>
+      </div>
+
+      <div class="result-dims-right" id="resultDimsRight"></div>
+
+      <div class="result-cta-box">
+        <div class="result-cta-title">Seixas Change Management</div>
+        <div class="result-cta-sub">A mudança começa aqui. Gestão de mudança com raiz no Nordeste — do diagnóstico ao go-live.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  { id:'q1', dim:'comportamento', cat:'Comportamento', type:'mcq',
+    text:'Você acaba de saber que a empresa vai trocar o sistema que usa todos os dias. Qual é sua primeira reação?',
+    ctx: { title:'Como você reage à mudança?', sub:'Essa é a primeira dimensão que medimos — seu comportamento instintivo diante de uma mudança de sistema.' },
+    options: [
+      { l:'A', t:'Quero aprender logo — quanto antes melhor.', s:10 },
+      { l:'B', t:'Vou esperar para ver como os outros reagem antes de opinar.', s:45 },
+      { l:'C', t:'Fico preocupado, mas vou tentar me adaptar no meu ritmo.', s:65 },
+      { l:'D', t:'Sinceramente? Preferia que deixassem como está.', s:90 },
+    ]
+  },
+  { id:'q2', dim:'confianca', cat:'Confiança', type:'scale',
+    text:'Quanto você acredita que o novo sistema vai realmente melhorar o seu trabalho?',
+    ctx: { title:'Você acredita na mudança?', sub:'A confiança no benefício real do novo sistema é um dos maiores preditores de adesão.' },
+    labelLeft:'Não acredito nada', labelRight:'Acredito totalmente', scores:[90,70,45,25,10]
+  },
+  { id:'q3', dim:'historico', cat:'Histórico', type:'mcq',
+    text:'Pense em mudanças de sistema que você já viveu. O que normalmente acontece?',
+    ctx: { title:'O histórico fala mais alto.', sub:'Experiências anteriores moldam a resistência antes mesmo de o novo sistema chegar.' },
+    options: [
+      { l:'A', t:'Costuma dar certo — as pessoas se adaptam bem.', s:10 },
+      { l:'B', t:'Demora, mas no final funciona.', s:35 },
+      { l:'C', t:'Sempre tem muito problema e resistência da equipe.', s:70 },
+      { l:'D', t:'Nunca vi dar certo de verdade.', s:95 },
+    ]
+  },
+  { id:'q4', dim:'lideranca', cat:'Liderança', type:'scale',
+    text:'Você acredita que sua liderança está realmente comprometida com essa mudança — ou é só discurso?',
+    ctx: { title:'A liderança convence?', sub:'Gestores de nível médio são os maiores influenciadores de adesão. Sem comprometimento real, o projeto fracassa.' },
+    labelLeft:'É só discurso', labelRight:'Comprometida de verdade', scores:[90,70,45,20,10]
+  },
+  { id:'q5', dim:'comportamento', cat:'Comportamento', type:'mcq',
+    text:'O treinamento do novo sistema é amanhã. Como você chega na sala?',
+    ctx: { title:'O momento do treinamento.', sub:'A postura no treinamento revela o nível real de engajamento — não a presença na lista.' },
+    options: [
+      { l:'A', t:'Animado — já anotei minhas dúvidas para perguntar.', s:5 },
+      { l:'B', t:'Normal — vou lá e vejo no que dá.', s:40 },
+      { l:'C', t:'Um pouco travado — sei que vai ser confuso.', s:70 },
+      { l:'D', t:'Já sei que não vai servir pra nada, mas vou por obrigação.', s:95 },
+    ]
+  },
+  { id:'q6', dim:'palavra', cat:'Percepção', type:'word',
+    text:'Em uma palavra: o que você sente quando pensa em "mudança de sistema no trabalho"?',
+    ctx: { title:'Uma palavra revela tudo.', sub:'A resposta espontânea é o dado mais honesto do diagnóstico — sem filtro, sem preparação.' },
+  }
+];
+
+let currentQ = 0, answers = {}, timerInterval = null, timeLeft = 20;
+
+function startGame() {
+  currentQ = 0; answers = {};
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function showScreen(id) {
+  ['screen-intro','screen-quiz','screen-result'].forEach(s => {
+    const el = document.getElementById(s);
+    el.style.display = 'none';
+    el.classList.remove('active');
+  });
+  const el = document.getElementById(id);
+  el.style.display = 'grid';
+  el.classList.add('active');
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const pct = (currentQ / questions.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${currentQ+1} de ${questions.length}`;
+  document.getElementById('qCat').textContent = q.cat;
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('ctxTitle').textContent = q.ctx.title;
+  document.getElementById('ctxSub').textContent = q.ctx.sub;
+  document.getElementById('btnNext').className = 'btn-next';
+
+  const body = document.getElementById('qBody');
+  if (q.type === 'mcq') {
+    body.innerHTML = `<div class="options">${q.options.map((o,i)=>`
+      <button class="opt-btn" onclick="selectMCQ(this,${i})">
+        <span class="opt-letter">${o.l}</span><span>${o.t}</span>
+      </button>`).join('')}</div>`;
+  } else if (q.type === 'scale') {
+    body.innerHTML = `<div class="scale-wrap">
+      <div class="scale-labels"><span>${q.labelLeft}</span><span>${q.labelRight}</span></div>
+      <div class="scale-btns">${[1,2,3,4,5].map(n=>`<button class="scale-btn" onclick="selectScale(this,${n})">${n}</button>`).join('')}</div>
+    </div>`;
+  } else {
+    body.innerHTML = `<input class="word-input" id="wordInput" type="text" placeholder="Digite uma palavra..." maxlength="30" oninput="onWordInput(this)" autocomplete="off"/>`;
+    setTimeout(() => document.getElementById('wordInput')?.focus(), 100);
+  }
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 20;
+  const circle = document.getElementById('timerCircle');
+  const num = document.getElementById('timerNum');
+  const circ = 213.6;
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    num.textContent = timeLeft;
+    circle.style.strokeDashoffset = circ * (1 - timeLeft/20);
+    circle.style.stroke = timeLeft <= 5 ? '#C4614A' : '#E8B85A';
+    if (timeLeft <= 0) { clearInterval(timerInterval); autoAdvance(); }
+  }, 1000);
+}
+
+function autoAdvance() {
+  const q = questions[currentQ];
+  if (!answers[q.id]) {
+    if (q.type === 'scale') answers[q.id] = { score:50, dim:q.dim };
+    else if (q.type === 'mcq') answers[q.id] = { score:50, dim:q.dim };
+    else answers[q.id] = { word: 'incerteza', dim:'palavra' };
+    showToast('Tempo esgotado — resposta registrada automaticamente');
+  }
+  nextQuestion();
+}
+
+function selectMCQ(btn, idx) {
+  document.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const q = questions[currentQ];
+  answers[q.id] = { score: q.options[idx].s, dim: q.dim };
+  document.getElementById('btnNext').className = 'btn-next ready';
+}
+
+function selectScale(btn, val) {
+  document.querySelectorAll('.scale-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const q = questions[currentQ];
+  answers[q.id] = { score: q.scores[val-1], dim: q.dim };
+  document.getElementById('btnNext').className = 'btn-next ready';
+}
+
+function onWordInput(input) {
+  const q = questions[currentQ];
+  if (input.value.trim().length > 0) {
+    answers[q.id] = { word: input.value.trim(), dim:'palavra' };
+    document.getElementById('btnNext').className = 'btn-next ready';
+  } else {
+    document.getElementById('btnNext').className = 'btn-next';
+  }
+}
+
+function nextQuestion() {
+  const q = questions[currentQ];
+  if (!answers[q.id]) { showToast('Selecione uma resposta para continuar'); return; }
+  clearInterval(timerInterval);
+  currentQ++;
+  if (currentQ < questions.length) renderQuestion();
+  else showResult();
+}
+
+function showResult() {
+  showScreen('screen-result');
+  document.getElementById('progressBar').style.width = '100%';
+
+  const dims = { comportamento:[], confianca:[], lideranca:[], historico:[] };
+  let total = 0, count = 0;
+  const didNothing = Object.keys(answers).length === 0;
+
+  Object.values(answers).forEach(a => {
+    if (a.score !== undefined) { total += a.score; count++; if (dims[a.dim]) dims[a.dim].push(a.score); }
+  });
+
+  const avg = didNothing ? 50 : (count > 0 ? Math.round(total/count) : 0);
+  const dimAvg = k => dims[k].length ? Math.round(dims[k].reduce((a,b)=>a+b,0)/dims[k].length) : 50;
+  const comp = dimAvg('comportamento'), conf = dimAvg('confianca'),
+        lid  = dimAvg('lideranca'),    hist = dimAvg('historico');
+
+  let profile, color, bgColor, borderColor;
+  if (didNothing) {
+    profile = { emoji:'🛋️', name:'Observador Cauteloso (Até demais)', tag:'Observador Cauteloso (Até demais) 😅',
+      desc:'Você não respondeu nada. Zero. Ficou tão cauteloso observando que esqueceu de participar. Isso é tão clássico que o Farol tem um perfil específico pra você: o colaborador que estava presente fisicamente, mas ausente em tudo mais. Parabéns, você é o case de estudo da aula.',
+      tagBg:'rgba(196,138,46,0.12)', tagColor:'#C48A2E' };
+    color = '#C48A2E'; bgColor = 'rgba(196,138,46,0.07)'; borderColor = 'rgba(196,138,46,0.25)';
+  } else if (avg <= 25) {
+    profile = { emoji:'🚀', name:'Agente de Mudança', tag:'Baixa resistência',
+      desc:'Você é o tipo de pessoa que abraça mudanças de braços abertos. É exatamente quem a empresa precisa para puxar os colegas durante a implantação.',
+      tagBg:'rgba(67,160,71,0.1)', tagColor:'#2E7D32' };
+    color = '#2E7D32'; bgColor = 'rgba(67,160,71,0.06)'; borderColor = 'rgba(67,160,71,0.2)';
+  } else if (avg <= 50) {
+    profile = { emoji:'🤔', name:'Observador Cauteloso', tag:'Resistência moderada',
+      desc:'Você não resiste ativamente, mas também não lidera a mudança. Com comunicação clara e treinamento adequado, você adere sem problemas.',
+      tagBg:'rgba(196,138,46,0.12)', tagColor:'#C48A2E' };
+    color = '#C48A2E'; bgColor = 'rgba(196,138,46,0.06)'; borderColor = 'rgba(196,138,46,0.2)';
+  } else if (avg <= 75) {
+    profile = { emoji:'😤', name:'Resistente Passivo', tag:'Alta resistência',
+      desc:'Você vai ao treinamento, mas provavelmente vai continuar na planilha paralela por um tempo. Precisa de acompanhamento próximo no pós go-live.',
+      tagBg:'rgba(155,61,43,0.12)', tagColor:'#9B3D2B' };
+    color = '#9B3D2B'; bgColor = 'rgba(155,61,43,0.06)'; borderColor = 'rgba(155,61,43,0.2)';
+  } else {
+    profile = { emoji:'🚨', name:'Perfil CAVE', tag:'Resistência crítica',
+      desc:'Colleagues Against Virtually Everything. Você é o maior risco da implantação — não por má vontade, mas porque experiências anteriores criaram uma barreira real. O Farol detecta esse perfil antes do go-live.',
+      tagBg:'rgba(155,61,43,0.15)', tagColor:'#7A2E1F' };
+    color = '#7A2E1F'; bgColor = 'rgba(155,61,43,0.08)'; borderColor = 'rgba(155,61,43,0.3)';
+  }
+
+  // Aplicar resultado
+  const rtag = document.getElementById('resultTag');
+  rtag.textContent = profile.tag;
+  rtag.style.cssText = `background:${profile.tagBg};color:${profile.tagColor};border-color:${profile.tagColor};`;
+
+  document.getElementById('resultTitle').textContent = didNothing ? 'Índice ∞% de inércia' : `Índice ${avg}% de resistência`;
+  document.getElementById('resultTitle').style.color = color;
+  document.getElementById('resultSub').textContent = didNothing
+    ? 'Baseado na sua total ausência de respostas — o que por si só já é um dado diagnóstico muito revelador.'
+    : 'Baseado nas suas respostas, calculamos seu nível de resistência em 4 dimensões.';
+
+  const sc = document.getElementById('scoreCard');
+  sc.style.borderColor = borderColor;
+  sc.querySelector('.score-bar-bg').style.background = 'var(--areia)';
+  sc.querySelector('::before');
+  sc.style.setProperty('--top-color', color);
+  sc.querySelector('.score-lbl').style.color = 'var(--brown-lt)';
+
+  setTimeout(() => {
+    document.getElementById('scoreVal').textContent = didNothing ? '∞%' : avg + '%';
+    document.getElementById('scoreVal').style.color = color;
+    document.getElementById('scoreDesc').textContent = profile.name;
+    document.getElementById('scoreBarFill').style.width = avg + '%';
+    document.getElementById('scoreBarFill').style.background = color;
+  }, 200);
+
+  // Dimensões
+  const setDim = (id, barId, val) => {
+    const el = document.getElementById(id);
+    const bar = document.getElementById(barId);
+    el.textContent = val + '%';
+    const c = val > 60 ? '#9B3D2B' : val > 35 ? '#C48A2E' : '#2E7D32';
+    el.style.color = c;
+    bar.style.width = val + '%';
+    bar.style.background = c;
+  };
+  setTimeout(() => {
+    setDim('dComp','dCompBar',comp);
+    setDim('dConf','dConfBar',conf);
+    setDim('dLid', 'dLidBar', lid);
+    setDim('dHist','dHistBar',hist);
+  }, 400);
+
+  // Dimensões painel direito
+  const rdr = document.getElementById('resultDimsRight');
+  rdr.innerHTML = [
+    ['Comportamento', comp], ['Confiança', conf], ['Liderança', lid], ['Histórico', hist]
+  ].map(([label, val]) => `
+    <div class="rdr-item">
+      <div class="rdr-label">${label}</div>
+      <div class="rdr-bar-bg"><div class="rdr-bar-fill" style="width:${val}%"></div></div>
+      <div class="rdr-val">${val}%</div>
+    </div>`).join('');
+
+  // Perfil
+  const pc = document.getElementById('profileCard');
+  pc.style.background = bgColor; pc.style.borderColor = borderColor;
+  document.getElementById('profileEmoji').textContent = profile.emoji;
+  document.getElementById('profileName').textContent = profile.name;
+  document.getElementById('profileName').style.color = color;
+  document.getElementById('profileDesc').textContent = profile.desc;
+
+  // Palavra
+  const wordAns = answers['q6'];
+  const word = wordAns?.word || 'incerteza';
+  const highWords = ['incerteza','medo','complicado','difícil','confusão','estresse','trabalho'];
+  const lowWords  = ['oportunidade','evolução','crescimento','desafio','melhoria','novidade','aprendizado'];
+  const pool = avg > 50 ? highWords : lowWords;
+  const words = [word.toUpperCase(), ...pool.filter(w=>w!==word).sort(()=>Math.random()-0.5).slice(0,5)];
+
+  const colors = [
+    { bg:'rgba(155,61,43,0.1)', border:'rgba(155,61,43,0.3)', text:'#9B3D2B' },
+    { bg:'rgba(196,138,46,0.1)', border:'rgba(196,138,46,0.3)', text:'#C48A2E' },
+    { bg:'rgba(61,46,34,0.08)', border:'rgba(61,46,34,0.2)', text:'#7A6250' },
+  ];
+  const wc = document.getElementById('wordCloud');
+  wc.innerHTML = '';
+  words.forEach((w, i) => {
+    const c = colors[i % colors.length];
+    const sizes = [20, 16, 14, 18, 15, 13];
+    const span = document.createElement('span');
+    span.className = 'wc-word';
+    span.textContent = w;
+    span.style.cssText = `font-size:${sizes[i]}px;background:${c.bg};border-color:${c.border};color:${c.text};animation-delay:${i*0.08}s`;
+    wc.appendChild(span);
+  });
+}
+
+function restartGame() { startGame(); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Mostrar tela inicial
+document.getElementById('screen-intro').style.display = 'grid';
+document.getElementById('screen-quiz').style.display = 'none';
+document.getElementById('screen-result').style.display = 'none';
+</script>
+</body>
+</html>
